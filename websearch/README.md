@@ -1,0 +1,8 @@
+Free web search and page reading for agents: `web_search` asks DuckDuckGo and `web_fetch` turns a page into readable markdown, with no API key, account or cost.
+
+- **`web_search {query, count?}`** fetches DuckDuckGo's HTML results page (`https://html.duckduckgo.com/html/`, a GET with a normal browser User-Agent) and returns up to 10 results with title, URL and snippet; ads are left out. When DuckDuckGo answers with its bot check (HTTP 202) or a 403/429, the tool fails with a clear "rate-limiting or blocking" error: wait a few minutes. There is no fallback to another engine.
+- **`web_fetch {url, start?, links?}`** fetches one http(s) page (30 s timeout, at most 5 MB read) and returns its title and the text of its `<main>` or `<article>` (else `<body>`) as markdown: headings, lists, code blocks, and math as `$TeX$` (MathML `alttext`, TeX annotations, Wikipedia's `data-mw`). Scripts, navigation, footers, `aria-hidden` and `hidden` parts and Wikipedia edit links are dropped. Output is cut at 40,000 characters; `start` continues from an offset. `links: true` keeps links as `[text](url)`. Plain text and JSON are returned as is; PDFs and other binary types fail with a tool error. Pages that render only with JavaScript come back nearly empty.
+
+Both tools are read-only (`replay: 'safe'`), honour cancellation, and report failures as tool errors with structured `details`. They override the paid built-in `parallel` tools of the same names if that is ever enabled.
+
+Tests: `node --test test/` in this folder. Type-check: `node ~/ultimate/scripts/check-extension.ts ~/.ultimate/extensions/websearch`.
