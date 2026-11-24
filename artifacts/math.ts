@@ -83,6 +83,47 @@ const code = (text: string) => {
 }
 
 /**
+ * A chat message with its math as plain `$…$` and `$$…$$`, for Notion, Obsidian or Overleaf: a `` `$x$` `` code span
+ * loses its backticks and a ` ```math ` fence becomes a `$$` block. Other code stays as written. Nothing when the
+ * message holds no math.
+ */
+export function unwrapMath(markdown: string): string | undefined {
+  const lines = markdown.split('\n')
+  const out: string[] = []
+  let found = false
+  for (let i = 0; i < lines.length; i++) {
+    const open = fence.exec(lines[i])
+    if (!open) {
+      out.push(
+        lines[i].replace(/(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (whole, _ticks, code: string) => {
+          const math = mathSpan(code)
+          if (!math) return whole
+          found = true
+          return math.display ? `$$${math.tex}$$` : `$${math.tex}$`
+        }),
+      )
+      continue
+    }
+    const math = /^math\s*$/.test(lines[i].slice(open[0].length))
+    const opening = lines[i]
+    const body: string[] = []
+    let closing: string | undefined
+    while (++i < lines.length) {
+      if (lines[i].trim().startsWith(open[2]) && lines[i].trim().replace(/[`~]/g, '') === '') {
+        closing = lines[i]
+        break
+      }
+      body.push(lines[i])
+    }
+    if (math && body.join('').trim()) {
+      found = true
+      out.push(`${open[1]}$$`, ...body, `${open[1]}$$`)
+    } else out.push(opening, ...body, ...(closing === undefined ? [] : [closing]))
+  }
+  return found ? out.join('\n') : undefined
+}
+
+/**
  * A code span that holds math: its TeX and whether it is display math. In chat any `` `$…$` `` or `` `$$…$$` `` span
  * is math; with `markedOnly`, as in the Artifacts reader, only the spans `protectMath` made are.
  */

@@ -20,6 +20,7 @@ import {
   useStore,
   useUiState,
 } from '@/sdk/solid'
+import { serialize, swapMath } from './copy.ts'
 import { prepare } from './math.ts'
 import { MarkedMathOnly } from './math.solid.tsx'
 import { OPEN_KEY } from './open.solid.tsx'
@@ -229,7 +230,9 @@ function Reader(props: { file: Artifact; back: () => void }) {
   const copyRich = () => {
     const file = loaded()
     if (!file || !body) return
-    const html = `<meta charset="utf-8">${body.innerHTML}`
+    const page = body.cloneNode(true) as HTMLElement
+    swapMath(page)
+    const { html } = serialize(page)
     return navigator.clipboard
       .write([
         new ClipboardItem({

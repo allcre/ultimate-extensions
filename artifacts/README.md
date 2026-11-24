@@ -12,7 +12,14 @@ Lists the Markdown files agents write in the Artifacts tab of the right panel, w
   such as a file made with `bash`. The file is read again when an agent writes it and when the window regains focus.
 - **Pin and dismiss:** a pinned file stays on top. A dismissed file is hidden until an agent writes it again.
 - **Copy:** "Markdown" copies the file as written, `$…$` math included, for Notion or Obsidian. "Rich text" copies the
-  rendered page as HTML (with the file as plain text beside it) for Docs or email, where math may come out as plain text.
+  rendered page as HTML (with the file as plain text beside it) for Docs or email, with each equation as its `$…$` or
+  `$$…$$` LaTeX.
+- **Copying math:** anywhere on the page (messages, bubbles, final answers, the reader), copying a selection that
+  holds math puts each equation on the clipboard as LaTeX, `$…$` inline and `$$…$$` for display, in both the plain
+  text and the HTML, instead of garbled MathML. A selection that starts or ends inside an equation takes all of it.
+  Hovering an equation shows a small copy button that copies just its LaTeX, without delimiters. A message with math
+  gets a Σ button in its hover row that copies the message with its math as plain `$…$` (no backticks) and its
+  ` ```math ` blocks as `$$` blocks, for Notion, Obsidian or Overleaf; the core copy button keeps the code spans.
 - **Math:** `$…$`, `$$…$$`, `\(…\)` and `\[…\]` render with [Temml](https://temml.org) (vendored as `temml.mjs`,
   MIT, see `temml.LICENSE`) as MathML, so no fonts are loaded. `math.ts` turns math into marked code spans and `math`
   fences before the Markdown parser sees it, so `\%` and `_` survive; a code span someone wrote as `` `$x$` `` stays

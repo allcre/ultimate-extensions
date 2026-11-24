@@ -1,6 +1,6 @@
 import { FileText } from '@lucide/solid'
 import { defineWebExtension } from '@/sdk/solid'
-import { MathBlock, MathSpan } from './math.solid.tsx'
+import { CopyMathAsSource, CopyWithMath, MathBlock, MathSpan } from './math.solid.tsx'
 import { OpenFromCard, PathCode, PathLink } from './open.solid.tsx'
 import { ArtifactsPanel } from './panel.solid.tsx'
 
@@ -14,7 +14,9 @@ export default defineWebExtension({
       order: 3,
     },
   ],
+  slots: { overlay: [CopyMathAsSource] },
   tools: { write: OpenFromCard, edit: OpenFromCard },
+  messageActions: [CopyWithMath],
   inlineCode: (props) => (
     <MathSpan code={props.code} core={<PathCode code={props.code} core={props.core} />} />
   ),
