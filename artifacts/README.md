@@ -1,4 +1,4 @@
-Lists the Markdown files agents write in the Artifacts tab of the right panel, with a reader that renders math and buttons to copy each file.
+Lists the Markdown files agents write in the Artifacts tab of the right panel, with a reader that renders math and buttons to copy each file. It also renders math in chat: messages, message bubbles and final answers.
 
 - **What shows up:** every `.md` file an agent of this project wrote or edited with `write` or `edit`, wherever it
   lives (most notes go outside the project folder), newest first. Ultimate's own files are left out: anything under a
@@ -16,8 +16,12 @@ Lists the Markdown files agents write in the Artifacts tab of the right panel, w
 - **Math:** `$…$`, `$$…$$`, `\(…\)` and `\[…\]` render with [Temml](https://temml.org) (vendored as `temml.mjs`,
   MIT, see `temml.LICENSE`) as MathML, so no fonts are loaded. `math.ts` turns math into marked code spans and `math`
   fences before the Markdown parser sees it, so `\%` and `_` survive; a code span someone wrote as `` `$x$` `` stays
-  code. A ` ```math ` fence renders as math in messages too. Like Pandoc, a `$` followed by a space never opens math,
-  but "$5 and $10" in one paragraph still reads as math.
+  code. Like Pandoc, a `$` followed by a space never opens math, but "$5 and $10" in one paragraph still reads as math.
+- **Math in chat:** core Markdown has no hook for plain `$…$` text, so in messages math goes in code: an inline code
+  span holding `$…$` (`` `$\sigma_x$` ``) renders as inline math, one holding `$$…$$` as display math, and a ` ```math `
+  fence as display math. Prices ("$5 and $10") and plain `$…$` text stay as written, and so do code spans that are not
+  exactly one `$…$` (`` `$HOME` ``, `` `echo $PATH` ``, `` `$a$ and $b$` ``). To show TeX source, put it in a
+  ` ```latex ` fence. In the reader, a `` `$x$` `` span the file's author wrote still stays code.
 - **Large files:** over 300 KB the reader shows the text unformatted; over 2 MB it does not open.
 - Front matter (a `---` block at the top) shows as a small table. Images with relative paths do not load.
 

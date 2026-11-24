@@ -4,7 +4,7 @@ Personal extensions for [Ultimate](https://github.com/HazAT/ultimate). They live
 
 | Extension | What it does |
 |---|---|
-| [`artifacts`](artifacts/README.md) | An **Artifacts** tab in the right panel that lists every Markdown file an agent writes, with a reader that renders math (Temml) and buttons to copy each file as Markdown or rich text. |
+| [`artifacts`](artifacts/README.md) | An **Artifacts** tab in the right panel that lists every Markdown file an agent writes, with a reader that renders math (Temml) and buttons to copy each file as Markdown or rich text. Also typesets math in chat: `` `$…$` `` code spans and ` ```math ` blocks. |
 | [`one-window`](one-window/README.md) | Shows every project inside the one installed Ultimate Chrome app, with no out-of-scope address bar when switching projects from the rail. |
 | [`safari-links`](safari-links/README.md) | Opens links to outside websites in Safari instead of Chrome (macOS). |
 | [`theme-sync`](theme-sync/README.md) | Keeps the light or dark theme the same in every project, light by default. The ⌘K toggle changes all of them. |

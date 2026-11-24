@@ -21,6 +21,7 @@ import {
   useUiState,
 } from '@/sdk/solid'
 import { prepare } from './math.ts'
+import { MarkedMathOnly } from './math.solid.tsx'
 import { OPEN_KEY } from './open.solid.tsx'
 import { ArtifactsDoc, MarkAction, ReadAction } from './refs.ts'
 import type { Artifact } from './refs.ts'
@@ -360,7 +361,9 @@ function Reader(props: { file: Artifact; back: () => void }) {
               {(doc) => (
                 <>
                   <Show when={doc().frontmatter}>{(front) => <FrontMatter text={front()} />}</Show>
-                  <Markdown class="text-[14px] leading-relaxed" text={doc().body} />
+                  <MarkedMathOnly value>
+                    <Markdown class="text-[14px] leading-relaxed" text={doc().body} />
+                  </MarkedMathOnly>
                 </>
               )}
             </Show>

@@ -1,4 +1,4 @@
-import { Show, createEffect, createSignal, onSettled } from 'solid-js'
+import { Show, createContext, createEffect, createSignal, onSettled, useContext } from 'solid-js'
 import type { CodeBlockRenderer, InlineCodeRenderer } from '@/sdk/solid'
 import type temmlType from './temml.mjs'
 import { mathSpan } from './math.ts'
@@ -47,9 +47,13 @@ function MathView(props: { tex: string; display: boolean }) {
   )
 }
 
-/** `$…$` and `$$…$$` code spans, as the Artifacts reader writes math, render as math in every Markdown view. */
+/** Inside it, only the math spans `prepare` made render as math, so a `` `$x$` `` a file's author wrote stays code. */
+export const MarkedMathOnly = createContext(false)
+
+/** `` `$…$` `` and `` `$$…$$` `` code spans render as math in every Markdown view: how agents write math in chat. */
 export const MathSpan: InlineCodeRenderer = (props) => {
-  const math = () => mathSpan(props.code)
+  const markedOnly = useContext(MarkedMathOnly)
+  const math = () => mathSpan(props.code, markedOnly)
   return (
     <Show when={math()} fallback={props.core}>
       {(found) => <MathView display={found().display} tex={found().tex} />}

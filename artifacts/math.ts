@@ -82,10 +82,18 @@ const code = (text: string) => {
   return longest ? `${ticks} ${MARK}${text} ${ticks}` : `${ticks}${MARK}${text}${ticks}`
 }
 
-/** A code span `protectMath` made: its TeX and whether it is display math. */
-export function mathSpan(code: string): { tex: string; display: boolean } | undefined {
-  const match = /^\u2063(\$\$?)([\s\S]+)\1$/.exec(code.trim())
+/**
+ * A code span that holds math: its TeX and whether it is display math. In chat any `` `$…$` `` or `` `$$…$$` `` span
+ * is math; with `markedOnly`, as in the Artifacts reader, only the spans `protectMath` made are.
+ */
+export function mathSpan(
+  code: string,
+  markedOnly = false,
+): { tex: string; display: boolean } | undefined {
+  const match = (markedOnly ? /^\u2063(\$\$?)([\s\S]+)\1$/ : /^\u2063?(\$\$?)([\s\S]+)\1$/).exec(
+    code.trim(),
+  )
   const tex = match?.[2]
-  if (!tex || /^[\s$]|[\s$]$/.test(tex)) return undefined
+  if (!tex || /^[\s$]|[\s$]$|(?<!\\)\$/.test(tex)) return undefined
   return { tex, display: match[1] === '$$' }
 }
