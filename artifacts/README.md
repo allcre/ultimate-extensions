@@ -1,4 +1,4 @@
-Lists the Markdown files agents write in the Artifacts tab of the right panel, with a reader that renders math and buttons to copy each file. It also renders math in chat: messages, message bubbles and final answers.
+Lists the Markdown files agents write in the Artifacts tab of the right panel and opens each in a full-page reader that renders math and images, with buttons to copy each file. It also renders math in chat: messages, message bubbles and final answers.
 
 - **What shows up:** every `.md` file an agent of this project wrote or edited with `write` or `edit`, wherever it
   lives (most notes go outside the project folder), newest first. Ultimate's own files are left out: anything under a
@@ -10,6 +10,14 @@ Lists the Markdown files agents write in the Artifacts tab of the right panel, w
 - **Opening a file:** a row, the "open ›" link on a write or edit card of a `.md` file, a `.md` path in a code span,
   or a Markdown link to a local `.md` file. Opening one by hand adds it to the list even if it was left out above,
   such as a file made with `bash`. The file is read again when an agent writes it and when the window regains focus.
+- **Full page:** a file opens in the **Artifacts** surface (a title-bar tab, `⌘K` "Switch to Artifacts", or its
+  `mod+<n>`): the file at a book's measure with larger type, the file list on the left (hidden on a phone, where a
+  list button shows it), and "On this page", an outline of its `#`–`###` headings that marks the section being read,
+  on wide windows. The bar holds the same pin and copy buttons, "Back to chat" (the arrow) and "Read in the side
+  panel". Since the bar has its own way back, it also works in a frame where Ultimate hides its title bar
+  (`one-window`).
+- **In the panel:** the Artifacts tab lists the files; "Read in the side panel" shows the open file there instead,
+  beside the conversation, with "Open full page" (the expand button) to go back to the full-page reader.
 - **Pin and dismiss:** a pinned file stays on top. A dismissed file is hidden until an agent writes it again.
 - **Copy:** "Markdown" copies the file as written, `$…$` math included, for Notion or Obsidian. "Rich text" copies the
   rendered page as HTML (with the file as plain text beside it) for Docs or email, with each equation as its `$…$` or
@@ -30,8 +38,13 @@ Lists the Markdown files agents write in the Artifacts tab of the right panel, w
   exactly one `$…$` (`` `$HOME` ``, `` `echo $PATH` ``, `` `$a$ and $b$` ``). To show TeX source, put it in a
   ` ```latex ` fence. In the reader, a `` `$x$` `` span the file's author wrote still stays code.
 - **Large files:** over 300 KB the reader shows the text unformatted; over 2 MB it does not open.
-- Front matter (a `---` block at the top) shows as a small table. Images with relative paths do not load.
+- **Images:** `![alt](path)` with a path relative to the file (or an absolute one) shows the image when it is a PNG,
+  JPEG, GIF, WebP, AVIF or SVG of at most 8 MB in the file's own folder or below it; anything else shows why it is
+  not shown. The `image` action reads it as a `data:` URL, so "Rich text" copies the picture too. Images inside
+  code fences and HTML `<img>` tags are left alone.
+- Front matter (a `---` block at the top) shows as a small table.
 
-Actions: `read` (`{ path }` of an indexed file → its text, size and modified time, or `missing`), `mark`
+Actions: `read` (`{ path }` of an indexed file → its text, size and modified time, or `missing`), `image`
+(`{ path, src }`: an indexed file and an image path as the file writes it → a `data:` URL), `mark`
 (`{ path, pinned?, dismissed? }` → null) and `add` (`{ path }` of a `.md` file, relative to the conversation's folder
 → its indexed path).

@@ -1,65 +1,59 @@
-import { ChevronLeft, Copy, Check, FileText, Pin, X } from '@lucide/solid'
+import { ChevronLeft, FileText, Maximize2, Pin, X } from '@lucide/solid'
 import { For, Show, createMemo, createSignal } from 'solid-js'
-import { Markdown } from '@/components/markdown/markdown.solid.tsx'
 import { Button } from '@/components/ui/button.solid.tsx'
 import { Input } from '@/components/ui/input.solid.tsx'
 import {
   ROOT,
-  api,
   cn,
   elidePath,
-  errorMessage,
   formatAgo,
   formatBytes,
-  notify,
-  shortenPath,
-  useAction,
-  useCopy,
   useDocOf,
   useNow,
-  useStore,
   useUiState,
 } from '@/sdk/solid'
-import { serialize, swapMath } from './copy.ts'
-import { prepare } from './math.ts'
-import { MarkedMathOnly } from './math.solid.tsx'
-import { OPEN_KEY } from './open.solid.tsx'
-import { ArtifactsDoc, MarkAction, ReadAction } from './refs.ts'
+import {
+  Body,
+  CopyButtons,
+  PinButton,
+  Problems,
+  fileName,
+  folderOf,
+  mark,
+  useArtifactFile,
+  useShort,
+} from './document.solid.tsx'
+import { IN_PANEL_KEY, OPEN_KEY, showArtifact } from './open.solid.tsx'
+import { ArtifactsDoc } from './refs.ts'
 import type { Artifact } from './refs.ts'
 
-/** Past this size the reader shows the text as it is: rendering Markdown that long stalls the page. */
-const RENDER_LIMIT = 300 * 1024
-
-const fileName = (path: string) => path.split('/').at(-1) ?? path
-const folderOf = (path: string) => path.split('/').slice(0, -1).join('/') || '/'
-
-function useShort() {
-  const home = useStore((state) => state.system?.machine.home)
-  return (path: string) => shortenPath(path, { home: home() })
-}
-
-const mark = (path: string, marks: { pinned?: boolean; dismissed?: boolean }) =>
-  api.action(MarkAction, { path, ...marks })
-
+/** The right panel's tab: every artifact, or the open one when someone chose to read it here. */
 export function ArtifactsPanel() {
   const index = useDocOf(() => ROOT, ArtifactsDoc)
-  const [open, setOpen] = useUiState<string | null>(OPEN_KEY, null)
+  const [open] = useUiState<string | null>(OPEN_KEY, null)
+  const [inPanel, setInPanel] = useUiState(IN_PANEL_KEY, false)
   const shown = createMemo(() => {
     const path = open()
-    return path && index()?.files[path] ? [path] : []
+    return inPanel() && path && index()?.files[path] ? [path] : []
   })
   return (
-    <Show when={shown().length} fallback={<List files={index()?.files} open={setOpen} />}>
+    <Show
+      when={shown().length}
+      fallback={
+        <List files={index()?.files} open={(path) => showArtifact(path)} selected={open()} />
+      }
+    >
       <For each={shown()} keyed={(path) => path}>
-        {(path) => <Reader back={() => setOpen(null)} file={index()!.files[path()]!} />}
+        {(path) => <Reader back={() => setInPanel(false)} file={index()!.files[path()]!} />}
       </For>
     </Show>
   )
 }
 
-function List(props: {
+export function List(props: {
   files: Readonly<Record<string, Artifact>> | undefined
   open: (path: string) => void
+  selected?: string | null
 }) {
   const now = useNow(60_000)
   const short = useShort()
@@ -117,6 +111,7 @@ function List(props: {
                 now={now()}
                 open={props.open}
                 repeated={repeated().has(fileName(file().path))}
+                selected={file().path === props.selected}
                 short={short(file().path)}
               />
             )}
@@ -132,6 +127,7 @@ function Row(props: {
   now: number
   short: string
   repeated: boolean
+  selected: boolean
   open: (path: string) => void
 }) {
   const parts = () => props.short.split('/')
@@ -142,8 +138,12 @@ function Row(props: {
       .join('/') || '/'
   return (
     <li
-      class="group/artifact flex items-start rounded hover:bg-muted/50"
+      class={cn(
+        'group/artifact flex items-start rounded hover:bg-muted/50',
+        props.selected && 'bg-muted/70 hover:bg-muted/70',
+      )}
       data-artifact={props.file.path}
+      data-selected={props.selected ? '' : undefined}
     >
       <Button
         aria-label={`Read ${props.short}`}
@@ -200,51 +200,13 @@ function Row(props: {
   )
 }
 
+/** Reading in the panel, beside the conversation. */
 function Reader(props: { file: Artifact; back: () => void }) {
   const short = useShort()
   const now = useNow(60_000)
-  const read = useAction(
-    ReadAction,
-    { path: props.file.path },
-    {
-      on: () => props.file.at,
-      focus: true,
-    },
-  )
-  const loaded = () => {
-    const file = read.data()
-    return file && 'text' in file ? file : undefined
-  }
-  const missing = () => {
-    const file = read.data()
-    return !!file && 'missing' in file
-  }
-  const prepared = createMemo(() => {
-    const file = loaded()
-    return file && file.size <= RENDER_LIMIT ? prepare(file.text) : undefined
-  })
+  const doc = useArtifactFile(props)
   const name = () => props.file.path.split('/').slice(-2).join('/')
-  const markdown = useCopy()
-  const [richCopied, setRichCopied] = createSignal(false)
   let body: HTMLDivElement | undefined
-  const copyRich = () => {
-    const file = loaded()
-    if (!file || !body) return
-    const page = body.cloneNode(true) as HTMLElement
-    swapMath(page)
-    const { html } = serialize(page)
-    return navigator.clipboard
-      .write([
-        new ClipboardItem({
-          'text/html': new Blob([html], { type: 'text/html' }),
-          'text/plain': new Blob([file.text], { type: 'text/plain' }),
-        }),
-      ])
-      .then(
-        () => setRichCopied(true),
-        (error: unknown) => notify({ level: 'error', message: errorMessage(error) }),
-      )
-  }
   return (
     <div class="flex min-h-0 flex-col" data-artifacts-reader={props.file.path}>
       <div class="sticky top-0 z-10 border-b border-border/70 bg-background px-2 pt-1.5 pb-2">
@@ -262,27 +224,25 @@ function Reader(props: { file: Artifact; back: () => void }) {
           <span class="min-w-0 flex-1 truncate text-[13px] font-medium" title={props.file.path}>
             {name()}
           </span>
+          <PinButton file={props.file} />
           <Button
-            aria-label={`${props.file.pinned ? 'Unpin' : 'Pin'} this artifact`}
-            class={cn(
-              'size-6 shrink-0 hover:text-foreground',
-              props.file.pinned ? 'text-brand' : 'text-muted-foreground',
-            )}
-            onClick={() => mark(props.file.path, { pinned: !props.file.pinned })}
+            aria-label="Open full page"
+            class="size-6 shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={() => showArtifact(props.file.path)}
             size="icon-xs"
-            title={props.file.pinned ? 'Unpin' : 'Pin to the top'}
+            title="Read full page"
             variant="ghost"
           >
-            <Pin class={props.file.pinned ? 'fill-current' : undefined} />
+            <Maximize2 />
           </Button>
         </div>
         <div class="mt-1 flex items-center gap-2 pl-7">
           <span
             class="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground/70"
-            title={loaded()?.read ?? props.file.path}
+            title={doc.loaded()?.read ?? props.file.path}
           >
             {elidePath(folderOf(short(props.file.path)), 56)}
-            <Show when={loaded()}>
+            <Show when={doc.loaded()}>
               {(file) => (
                 <>
                   {' · '}
@@ -291,65 +251,13 @@ function Reader(props: { file: Artifact; back: () => void }) {
               )}
             </Show>
           </span>
-          <Show when={loaded()}>
-            {(file) => (
-              <>
-                <Button
-                  aria-label="Copy as Markdown"
-                  class="h-6 shrink-0 gap-1 px-1.5 text-[11.5px] font-normal"
-                  onClick={() => markdown.copy(file().text)}
-                  size="xs"
-                  title="Copy the file as written, math and all"
-                  variant="outline"
-                >
-                  <Show when={markdown.copied()} fallback={<Copy />}>
-                    <Check class="text-success" />
-                  </Show>
-                  Markdown
-                </Button>
-                <Button
-                  aria-label="Copy as rich text"
-                  class="h-6 shrink-0 gap-1 px-1.5 text-[11.5px] font-normal"
-                  onBlur={() => setRichCopied(false)}
-                  onClick={copyRich}
-                  onPointerLeave={() => setRichCopied(false)}
-                  size="xs"
-                  title="Copy formatted, for Docs or email"
-                  variant="outline"
-                >
-                  <Show when={richCopied()} fallback={<Copy />}>
-                    <Check class="text-success" />
-                  </Show>
-                  Rich text
-                </Button>
-              </>
-            )}
+          <Show when={doc.loaded()}>
+            {(file) => <CopyButtons body={() => body} text={file().text} />}
           </Show>
         </div>
       </div>
-      <Show when={missing()}>
-        <div class="px-4 py-6 text-[12.5px] text-muted-foreground">
-          <p>This file is gone: it was moved or deleted.</p>
-          <Button
-            aria-label="Dismiss this artifact"
-            class="mt-3"
-            onClick={async () => {
-              await mark(props.file.path, { dismissed: true })
-              props.back()
-            }}
-            size="xs"
-            variant="outline"
-          >
-            Dismiss
-          </Button>
-        </div>
-      </Show>
-      <Show when={read.error() && !loaded()}>
-        <p class="px-4 py-6 font-mono text-[11.5px] break-words text-error">
-          {errorMessage(read.error())}
-        </p>
-      </Show>
-      <Show when={loaded()}>
+      <Problems dismissed={() => props.back()} doc={doc} file={props.file} />
+      <Show when={doc.loaded()}>
         {(file) => (
           <div
             class="px-4 pt-3 pb-10"
@@ -357,45 +265,15 @@ function Reader(props: { file: Artifact; back: () => void }) {
               body = node
             }}
           >
-            <Show
-              when={prepared()}
-              fallback={<pre class="font-mono text-[12px] whitespace-pre-wrap">{file().text}</pre>}
-            >
-              {(doc) => (
-                <>
-                  <Show when={doc().frontmatter}>{(front) => <FrontMatter text={front()} />}</Show>
-                  <MarkedMathOnly value>
-                    <Markdown class="text-[14px] leading-relaxed" text={doc().body} />
-                  </MarkedMathOnly>
-                </>
-              )}
-            </Show>
+            <Body
+              class="text-[14px] leading-relaxed"
+              doc={doc}
+              file={props.file}
+              text={file().text}
+            />
           </div>
         )}
       </Show>
     </div>
-  )
-}
-
-function FrontMatter(props: { text: string }) {
-  const fields = createMemo(() =>
-    props.text.split('\n').flatMap((line) => {
-      const match = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line)
-      return match ? [[match[1], match[2].replace(/^"(.*)"$/, '$1')] as const] : []
-    }),
-  )
-  return (
-    <dl class="mb-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-md border border-border/70 bg-muted/30 px-3 py-2 font-mono text-[11px]">
-      <For each={fields()} keyed={false}>
-        {(field) => (
-          <>
-            <dt class="text-muted-foreground">{field()[0]}</dt>
-            <dd class="min-w-0 truncate text-foreground/85" title={field()[1]}>
-              {field()[1]}
-            </dd>
-          </>
-        )}
-      </For>
-    </dl>
   )
 }

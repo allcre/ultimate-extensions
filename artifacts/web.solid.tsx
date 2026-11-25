@@ -1,10 +1,22 @@
 import { FileText } from '@lucide/solid'
 import { defineWebExtension } from '@/sdk/solid'
+import { ImageSpan } from './document.solid.tsx'
 import { CopyMathAsSource, CopyWithMath, MathBlock, MathSpan } from './math.solid.tsx'
-import { OpenFromCard, PathCode, PathLink } from './open.solid.tsx'
+import { OpenFromCard, PathCode, PathLink, SURFACE } from './open.solid.tsx'
+import { ArtifactsPage } from './page.solid.tsx'
 import { ArtifactsPanel } from './panel.solid.tsx'
 
 export default defineWebExtension({
+  surfaces: [
+    {
+      id: SURFACE,
+      title: 'Artifacts',
+      icon: FileText,
+      description: 'Read the Markdown files agents wrote, full page',
+      order: 30,
+      component: ArtifactsPage,
+    },
+  ],
   panels: [
     {
       id: 'artifacts',
@@ -18,7 +30,10 @@ export default defineWebExtension({
   tools: { write: OpenFromCard, edit: OpenFromCard },
   messageActions: [CopyWithMath],
   inlineCode: (props) => (
-    <MathSpan code={props.code} core={<PathCode code={props.code} core={props.core} />} />
+    <ImageSpan
+      code={props.code}
+      core={<MathSpan code={props.code} core={<PathCode code={props.code} core={props.core} />} />}
+    />
   ),
   link: PathLink,
   codeBlocks: { math: MathBlock },

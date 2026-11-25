@@ -1,5 +1,5 @@
-import { stat, readFile } from 'node:fs/promises'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { stat, readFile, realpath } from 'node:fs/promises'
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context'
 import {
   defineDoc,
@@ -58,6 +58,16 @@ type Written = {
 }
 
 const MAX_BYTES = 2 * 1024 * 1024
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+const IMAGE_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.svg': 'image/svg+xml',
+}
 
 export const Index = defineDoc<ArtifactIndex>({
   kind: ArtifactsDoc.kind,
@@ -174,20 +184,34 @@ async function backfill(host: Host) {
   }, context)
 }
 
+const missingFile = (error: NodeJS.ErrnoException) => {
+  if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined
+  throw error
+}
+
+/** Where an indexed file can be read: the worktree that wrote it while it exists, then the project. */
+async function candidates(host: Host, path: string) {
+  const file = await host.harness().commit(async (tx) => {
+    const known = (await tx.doc(Index, ROOT_CONVERSATION_ID)).files[path]
+    return known && { path: known.path, written: known.written }
+  }, BACKGROUND_CONTEXT)
+  if (!file) throw new Error(`Not an artifact: ${path}`)
+  return [file.written, file.path].filter((candidate) => candidate !== undefined)
+}
+
+const decoded = (src: string) => {
+  try {
+    return decodeURI(src)
+  } catch {
+    return src
+  }
+}
+
 export const actions = {
   async read(args: { path?: unknown }, { host }: Context): Promise<ArtifactFile> {
     const path = String(args?.path ?? '')
-    const file = await host.harness().commit(async (tx) => {
-      const known = (await tx.doc(Index, ROOT_CONVERSATION_ID)).files[path]
-      return known && { path: known.path, written: known.written }
-    }, BACKGROUND_CONTEXT)
-    if (!file) throw new Error(`Not an artifact: ${path}`)
-    for (const candidate of [file.written, file.path]) {
-      if (!candidate) continue
-      const info = await stat(candidate).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined
-        throw error
-      })
+    for (const candidate of await candidates(host, path)) {
+      const info = await stat(candidate).catch(missingFile)
       if (!info?.isFile()) continue
       if (info.size > MAX_BYTES)
         throw new Error(`${candidate} is ${Math.round(info.size / 1024)} KB, too large to show`)
@@ -200,6 +224,29 @@ export const actions = {
       }
     }
     return { path, missing: true }
+  },
+
+  /** An image the file embeds, only one of the image types and only from the file's folder or below it. */
+  async image(args: { path?: unknown; src?: unknown }, { host }: Context): Promise<string> {
+    const path = String(args?.path ?? '')
+    const src = decoded(String(args?.src ?? '').replace(/[?#].*$/, ''))
+    const type = IMAGE_TYPES[extname(src).toLowerCase()]
+    if (!type) throw new Error(`Not an image: ${src}`)
+    for (const candidate of await candidates(host, path)) {
+      const folder = dirname(candidate)
+      const target = resolve(folder, src)
+      if (!inside(folder, target)) throw new Error(`${src} is outside the artifact's folder`)
+      const real = await realpath(target).catch(missingFile)
+      if (!real) continue
+      if (!inside(await realpath(folder), real))
+        throw new Error(`${src} is outside the artifact's folder`)
+      const info = await stat(real)
+      if (!info.isFile()) continue
+      if (info.size > MAX_IMAGE_BYTES)
+        throw new Error(`${src} is ${Math.round(info.size / 1024)} KB, too large to show`)
+      return `data:${type};base64,${(await readFile(real)).toString('base64')}`
+    }
+    throw new Error(`No such image: ${src}`)
   },
 
   async mark(

@@ -2,27 +2,48 @@ import type { ConversationId } from '@earendil-works/pi-durable'
 import { FileText } from '@lucide/solid'
 import { Show } from 'solid-js'
 import { Button } from '@/components/ui/button.solid.tsx'
-import { api, cn, openPanel, setUiState, useConversationId, writingAs } from '@/sdk/solid'
+import {
+  api,
+  cn,
+  openPanel,
+  setUiState,
+  showSurface,
+  useConversationId,
+  writingAs,
+} from '@/sdk/solid'
 import type { InlineCodeRenderer, LinkRenderer, SolidToolProps } from '@/sdk/solid'
 import { AddAction } from './refs.ts'
 
-/** The UI state key of the file the Artifacts panel shows; null shows the list. */
+/** The full-page reader's surface. */
+export const SURFACE = 'artifacts'
+/** The UI state key of the open file, shown full page; null shows the list. */
 export const OPEN_KEY = 'ext.artifacts.open'
+/** The UI state key that is true while the Artifacts panel reads the open file instead of listing them all. */
+export const IN_PANEL_KEY = 'ext.artifacts.inPanel'
+
+/** Shows an indexed file full page, or in the Artifacts panel beside the conversation. */
+export function showArtifact(path: string, where: 'page' | 'panel' = 'page') {
+  setUiState(OPEN_KEY, path)
+  setUiState(IN_PANEL_KEY, where === 'panel')
+  if (where === 'page') {
+    showSurface(SURFACE)
+    return
+  }
+  showSurface('agent')
+  openPanel('artifacts')
+}
 
 const markdownPath = (value: unknown) =>
   typeof value === 'string' && /^[^\n`]{1,400}\.md$/i.test(value.trim()) ? value.trim() : undefined
 
-/** Adds the file to the index if needed, then shows it in the Artifacts panel as `source`. */
+/** Adds the file to the index if needed, then shows it full page as `source`. */
 async function openArtifact(
   path: string,
   conversationId: ConversationId | undefined,
   source?: string,
 ) {
   const indexed = await api.action(AddAction, { path }, { conversationId })
-  writingAs(source, () => {
-    setUiState(OPEN_KEY, indexed)
-    openPanel('artifacts')
-  })
+  writingAs(source, () => showArtifact(indexed))
 }
 
 /** The write and edit cards of a Markdown file get an "open" link to the Artifacts reader. */
@@ -35,12 +56,12 @@ export function OpenFromCard(props: SolidToolProps) {
         <div class="group/artifact relative">
           {props.core}
           <Button
-            aria-label={`Open ${file()} in Artifacts (call ${props.call.id})`}
+            aria-label={`Read ${file()} full page (call ${props.call.id})`}
             class="absolute top-1.5 right-7 rounded-sm bg-background px-1.5 font-mono text-[11px] leading-4 font-normal text-muted-foreground/70 opacity-0 transition-opacity group-hover/artifact:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
             data-artifacts-open={props.call.id}
             onClick={(_, details) => openArtifact(file(), conversation(), details.source)}
             size={null}
-            title="Read it in the Artifacts tab"
+            title="Read it full page"
             variant={null}
           >
             <FileText class="mr-1 inline size-3" />
@@ -64,7 +85,7 @@ function OpenLink(props: { path: string; class?: string; children: unknown }) {
         event.preventDefault()
         void openArtifact(props.path, conversation())
       }}
-      title="Read it in the Artifacts tab"
+      title="Read it full page"
     >
       {props.children as never}
     </a>

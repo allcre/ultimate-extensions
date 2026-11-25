@@ -29,6 +29,11 @@ export const ReadAction: ActionRef<{ path: string }, ArtifactFile> = {
   extension: 'artifacts',
   name: 'read',
 }
+/** An indexed path and the `.md` file's own source path for an image beside or under it → a `data:` URL. */
+export const ImageAction: ActionRef<{ path: string; src: string }, string> = {
+  extension: 'artifacts',
+  name: 'image',
+}
 /** An indexed path and the marks to set → null. */
 export const MarkAction: ActionRef<{ path: string; pinned?: boolean; dismissed?: boolean }, null> =
   { extension: 'artifacts', name: 'mark' }
