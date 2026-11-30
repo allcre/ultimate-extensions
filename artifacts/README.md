@@ -43,8 +43,16 @@ Lists the Markdown files agents write in the Artifacts tab of the right panel an
   not shown. The `image` action reads it as a `data:` URL, so "Rich text" copies the picture too. Images inside
   code fences and HTML `<img>` tags are left alone.
 - Front matter (a `---` block at the top) shows as a small table.
+- **Checking a note:** the `check` action finds math the reader would show broken, so an agent can fix a note before
+  handing it over: math Temml fails to parse (the reader's own parser, with the same options), and a `|` inside math in
+  a table row, which the table takes as a column break even inside a code span (write `\lvert`/`\rvert` for kets and
+  bras, `\mid` for "given", `\Vert` for norms). It runs in a few milliseconds and calls no model. From codemode:
+  `tools.action({ extension: 'artifacts', action: 'check', args: { path: 'quantum/solutions/PS6_Q2.md' } })`.
 
 Actions: `read` (`{ path }` of an indexed file → its text, size and modified time, or `missing`), `image`
 (`{ path, src }`: an indexed file and an image path as the file writes it → a `data:` URL), `mark`
-(`{ path, pinned?, dismissed? }` → null) and `add` (`{ path }` of a `.md` file, relative to the conversation's folder
-→ its indexed path).
+(`{ path, pinned?, dismissed? }` → null), `add` (`{ path }` of a `.md` file, relative to the conversation's folder
+→ its indexed path) and `check` (`{ path }` of any `.md` file, relative to the conversation's folder → its absolute
+`path` and `problems`, each `{ line, kind: 'parse' | 'table-pipe', tex, message }`; none means it is clean).
+
+Tests: `node --test test/` in this folder.

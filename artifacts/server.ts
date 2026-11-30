@@ -9,6 +9,8 @@ import {
   ToolTask,
 } from '@earendil-works/pi-durable'
 import type { ConversationId, Cursor, Tx } from '@earendil-works/pi-durable'
+import { checkNote } from './check.ts'
+import type { Problem } from './check.ts'
 import { ArtifactsDoc } from './refs.ts'
 import type { ArtifactFile, ArtifactIndex } from './refs.ts'
 
@@ -83,9 +85,13 @@ export const docs = [Index]
 const isMarkdown = (path: unknown): path is string =>
   typeof path === 'string' && /\.md$/i.test(path.trim())
 
-function located(host: Host, path: string, cwd: string) {
+function absolutePath(host: Host, path: string, cwd: string) {
   const expanded = path.trim().replace(/^~(?=\/)/, host.userHome)
-  const absolute = isAbsolute(expanded) ? resolve(expanded) : resolve(cwd, expanded)
+  return isAbsolute(expanded) ? resolve(expanded) : resolve(cwd, expanded)
+}
+
+function located(host: Host, path: string, cwd: string) {
+  const absolute = absolutePath(host, path, cwd)
   const worktrees = join(host.home, 'worktrees')
   const inWorktree = relative(worktrees, absolute)
   if (inWorktree.startsWith('..') || isAbsolute(inWorktree)) return { path: absolute }
@@ -282,6 +288,19 @@ export const actions = {
         BACKGROUND_CONTEXT,
       )
     return file.path
+  },
+
+  /** Math in a `.md` file (relative to the conversation's folder) that the reader would show broken. */
+  async check(
+    args: { path?: unknown },
+    { host, conversationId }: Context,
+  ): Promise<{ path: string; problems: Problem[] }> {
+    if (!isMarkdown(args?.path)) throw new Error('Only Markdown (.md) files can be checked')
+    const path = absolutePath(host, args.path, cwdOf(host, conversationId ?? ROOT_CONVERSATION_ID))
+    const info = await stat(path).catch(missingFile)
+    if (!info?.isFile()) throw new Error(`No such file: ${path}`)
+    if (info.size > MAX_BYTES) throw new Error(`${path} is too large to check`)
+    return { path, problems: checkNote(await readFile(path, 'utf8')) }
   },
 }
 

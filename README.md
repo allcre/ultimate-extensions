@@ -4,7 +4,7 @@ Personal extensions for [Ultimate](https://github.com/HazAT/ultimate). They live
 
 | Extension | What it does |
 |---|---|
-| [`artifacts`](artifacts/README.md) | An **Artifacts** tab in the right panel that lists every Markdown file an agent writes, and a full-page reader for them (outline, file list, math with Temml, images beside the file) with buttons to copy each file as Markdown or rich text. Also typesets math in chat: `` `$…$` `` code spans and ` ```math ` blocks, and copies math as LaTeX (selections, each equation, whole messages). |
+| [`artifacts`](artifacts/README.md) | An **Artifacts** tab in the right panel that lists every Markdown file an agent writes, and a full-page reader for them (outline, file list, math with Temml, images beside the file) with buttons to copy each file as Markdown or rich text. Also typesets math in chat: `` `$…$` `` code spans and ` ```math ` blocks, and copies math as LaTeX (selections, each equation, whole messages). A `check` action reports math in a note that would show broken (Temml parse errors, a `\|` inside table math). |
 | [`ask-about`](ask-about/README.md) | Select part of an agent's reply (or of a file in the Artifacts reader) and press **Ask about this** (`⌥A`) to quote it, math as LaTeX, in that conversation's composer and type your question. In @ultimate's chat, **Side chat** (`⌥⇧A`) quotes it into a side chat instead. |
 | [`one-window`](one-window/README.md) | Shows every project inside the one installed Ultimate Chrome app, with no out-of-scope address bar when switching projects from the rail. |
 | [`safari-links`](safari-links/README.md) | Opens links to outside websites in Safari instead of Chrome (macOS). |
