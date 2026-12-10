@@ -6,6 +6,7 @@ import {
   defineWebExtension,
   fillComposer,
   formatKeys,
+  isMac,
   showSurface,
   uncoveredComposer,
   useConversationId,
@@ -14,7 +15,7 @@ import {
 /** Where a selection can be asked about: a conversation's transcript, or a file in the Artifacts reader. */
 const ZONE = '[data-ui="transcript"], [data-artifacts-reader]'
 const KEYS = { main: 'alt+a', side: 'alt+shift+a' }
-const shortcut = (keys: string) => formatKeys(keys)[0]!.join('')
+const shortcut = (keys: string) => formatKeys(keys).join(isMac ? '' : '+')
 const elementOf = (node: Node | null) => (node instanceof Element ? node : node?.parentElement)
 
 /**
