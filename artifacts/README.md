@@ -7,9 +7,10 @@ Lists the Markdown files agents write in the Artifacts tab of the right panel an
   extension existed were added once from the history (`backfilled` in the index).
 - **Where it is kept:** the root conversation's `artifacts.index` document, so the list is per project and updates
   live. An `afterTool` hook records each successful write or edit of a `.md` file.
-- **Opening a file:** a row, the "open ›" link on a write or edit card of a `.md` file, a `.md` path in a code span,
-  or a Markdown link to a local `.md` file. Opening one by hand adds it to the list even if it was left out above,
-  such as a file made with `bash`. The file is read again when an agent writes it and when the window regains focus.
+- **Opening a file:** a row, the "open ›" link on a write or edit card of a `.md` file, a `.md` path in a code span
+  (one inside a link keeps the link's target), or a Markdown link to a local `.md` file. Opening one by hand adds it
+  to the list even if it was left out above, such as a file made with `bash`. The file is read again when an agent
+  writes it and when the window regains focus.
 - **Full page:** a file opens in the **Artifacts** surface (a title-bar tab, `⌘K` "Switch to Artifacts", or its
   `mod+<n>`): the file at a book's measure with larger type, the file list on the left (hidden on a phone, where a
   list button shows it), and "On this page", an outline of its `#`–`###` headings that marks the section being read,

@@ -32,7 +32,14 @@ export default defineWebExtension({
   inlineCode: (props) => (
     <ImageSpan
       code={props.code}
-      core={<MathSpan code={props.code} core={<PathCode code={props.code} core={props.core} />} />}
+      core={
+        <MathSpan
+          code={props.code}
+          core={<PathCode code={props.code} core={props.core} inLink={props.inLink} />}
+          inLink={props.inLink}
+        />
+      }
+      inLink={props.inLink}
     />
   ),
   link: PathLink,

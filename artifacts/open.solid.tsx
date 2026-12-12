@@ -92,9 +92,9 @@ function OpenLink(props: { path: string; class?: string; children: unknown }) {
   )
 }
 
-/** A `.md` path in a code span opens the file in Artifacts. */
+/** A `.md` path in a code span opens the file in Artifacts, unless the span already sits in a link. */
 export const PathCode: InlineCodeRenderer = (props) => (
-  <Show when={markdownPath(props.code)} fallback={props.core}>
+  <Show when={!props.inLink && markdownPath(props.code)} fallback={props.core}>
     {(path) => (
       <OpenLink class="no-underline decoration-brand/40 hover:underline" path={path()}>
         {props.core}
