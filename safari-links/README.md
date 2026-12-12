@@ -10,5 +10,5 @@ project's server on this Mac.
 - ⌘-, Ctrl-, Shift-, Alt- or middle-click keeps the browser's behaviour (a new Chrome tab or window).
 - A page an agent drives with the browser tool keeps the browser's behaviour, so agents never open Safari windows.
 
-Action: `open` (an `http:` or `https:` URL → null; anything else throws). It is a user action: pages may call it,
-agents' codemode may not.
+Action: `open` (an `http:` or `https:` URL → null; anything else throws). Only the page calls it. Since Ultimate v2
+every action is open to agents too (codemode `tools.action`), so nothing stops an agent from calling it: don't.

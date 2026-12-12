@@ -16,6 +16,3 @@ export const actions = {
     return null
   },
 }
-
-// Only a page opens links: an agent calling it would put Safari windows on the user's screen.
-export const userActions = ['open']
