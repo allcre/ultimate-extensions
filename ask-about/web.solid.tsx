@@ -1,4 +1,4 @@
-import { GitFork, MessageSquareQuote } from '@lucide/solid'
+import { MessageSquareQuote, MessagesSquare } from '@lucide/solid'
 import { cn } from 'cn'
 import { createSignal, onSettled, Show } from 'solid-js'
 import { Button } from '@/components/ui/button.solid.tsx'
@@ -14,7 +14,7 @@ import {
 
 /** Where a selection can be asked about: a conversation's transcript, or a file in the Artifacts reader. */
 const ZONE = '[data-ui="transcript"], [data-artifacts-reader]'
-const KEYS = { main: 'alt+a', side: 'alt+shift+a' }
+const KEYS = { main: 'alt+a', thread: 'alt+shift+a' }
 const shortcut = (keys: string) => formatKeys(keys).join(isMac ? '' : '+')
 const elementOf = (node: Node | null) => (node instanceof Element ? node : node?.parentElement)
 
@@ -51,9 +51,11 @@ function composerFor(zone: Element) {
   )
 }
 
-/** Side chat's frame around @ultimate's composer, which has the Normal / Side chat switch. */
-const sideFrame = (editor: HTMLTextAreaElement | undefined) =>
-  editor?.closest<HTMLElement>('[data-side-mode]') ?? undefined
+/** The composer's "Start conversations in a thread" toggle: only @ultimate's and standing agents' composers have one. */
+const threadToggle = (editor: HTMLTextAreaElement | undefined) =>
+  editor
+    ?.closest('[data-ui="composer"]')
+    ?.querySelector<HTMLElement>('[aria-label="Start conversations in a thread"]') ?? undefined
 
 /** Text as a Markdown quote, followed by a blank line for the question. */
 function quoted(text: string) {
@@ -70,9 +72,10 @@ function withEditor(id: number, then: (editor: HTMLTextAreaElement) => void, fra
 
 /**
  * Quotes the selection at the end of the composer draft of the conversation it was selected in, and focuses it there.
- * `side` first switches @ultimate's composer to Side chat, so sending forks a side chat. False when nothing applies.
+ * `thread` first turns on the composer's "Start conversations in a thread", so sending starts a thread and the
+ * conversation carries on. False when nothing applies.
  */
-function ask(side: boolean, shown: number | undefined) {
+function ask(thread: boolean, shown: number | undefined) {
   const selection = document.getSelection()
   const zone = zoneOf(selection)
   if (!selection || !zone) return false
@@ -80,11 +83,10 @@ function ask(side: boolean, shown: number | undefined) {
   const editor = composerFor(zone)
   const id = Number(editor?.dataset.conversation ?? shown)
   if (!text || !id) return false
-  if (side) {
-    const frame = sideFrame(editor)
-    if (!frame) return false
-    if (frame.dataset.sideMode === 'normal')
-      frame.querySelector<HTMLElement>('[data-ui="side-chat-switch"]')?.click()
+  if (thread) {
+    const toggle = threadToggle(editor)
+    if (!toggle) return false
+    if (toggle.getAttribute('aria-pressed') !== 'true') toggle.click()
   }
   selection.removeAllRanges()
   if (!editor) showSurface('agent')
@@ -100,7 +102,7 @@ function ask(side: boolean, shown: number | undefined) {
   return true
 }
 
-type Spot = { x: number; y: number; below: boolean; side: boolean }
+type Spot = { x: number; y: number; below: boolean; thread: boolean }
 
 /** Where the button goes for the current selection: centred above it, or below when there is no room or on touch. */
 function spotOf(): Spot | undefined {
@@ -115,7 +117,7 @@ function spotOf(): Spot | undefined {
   const below = matchMedia('(pointer: coarse)').matches || rect.top - 40 < top
   const y = below ? Math.min(rect.bottom + 6, bottom - 34) : Math.max(rect.top - 6, top + 34)
   const x = Math.min(Math.max(rect.left + rect.width / 2, 120), innerWidth - 120)
-  return { x, y, below, side: !!sideFrame(composerFor(zone)) }
+  return { x, y, below, thread: !!threadToggle(composerFor(zone)) }
 }
 
 /** The small "Ask about this" bar that follows a selection in a transcript or the Artifacts reader. */
@@ -156,8 +158,8 @@ function AskBar() {
   })
   // Pressing the bar must not take the selection away before the click reads it.
   const keep = (event: MouseEvent) => event.preventDefault()
-  const press = (side: boolean) => {
-    ask(side, shown())
+  const press = (thread: boolean) => {
+    ask(thread, shown())
     setSpot(undefined)
   }
   return (
@@ -183,19 +185,19 @@ function AskBar() {
             <MessageSquareQuote class="size-3.5 text-brand" />
             Ask about this
           </Button>
-          <Show when={at().side}>
+          <Show when={at().thread}>
             <span aria-hidden="true" class="h-4 w-px bg-border" />
             <Button
-              aria-label="Ask about the selected text in a side chat"
+              aria-label="Ask about the selected text in a thread"
               class="gap-1.5 px-2 text-[12px] font-normal text-muted-foreground hover:text-foreground"
               onClick={() => press(true)}
               onMouseDown={keep}
               size="xs"
-              title={`Quote it in a side chat, so @ultimate keeps running · ${shortcut(KEYS.side)}`}
+              title={`Quote it in a new thread, so the conversation carries on · ${shortcut(KEYS.thread)}`}
               variant="ghost"
             >
-              <GitFork class="size-3 text-brand" />
-              Side chat
+              <MessagesSquare class="size-3 text-brand" />
+              Thread
             </Button>
           </Show>
         </div>
@@ -217,12 +219,12 @@ export default defineWebExtension({
       run: (context) => void ask(false, context.conversationId),
     },
     {
-      id: 'ask-about.side',
-      title: 'Ask about the selected text in a side chat',
-      keys: KEYS.side,
+      id: 'ask-about.thread',
+      title: 'Ask about the selected text in a thread',
+      keys: KEYS.thread,
       when: () => {
         const zone = selectedIn()
-        return !!zone && !!sideFrame(composerFor(zone))
+        return !!zone && !!threadToggle(composerFor(zone))
       },
       run: (context) => void ask(true, context.conversationId),
     },
